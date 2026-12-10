@@ -274,7 +274,7 @@ fn run_tat_workflow(
         thread::sleep(Duration::from_secs(5));
     }
 
-    let _ = tx.send(WorkerMsg::Log("TAT Agent 已在线，正在下发 xray-reality-install.sh..."));
+    let _ = tx.send(WorkerMsg::Log("TAT Agent 已在线，正在下发 xray-reality-install.sh...".to_string()));
     ctx.request_repaint();
 
     let inv_id = cli.run_tat_script(iid, XRAY_INSTALL_SCRIPT)?;
@@ -567,13 +567,15 @@ impl App for CvmManagerApp {
 }
 
 fn configure_mobile_style(ctx: &egui::Context) {
-    let mut style = (*ctx.style()).clone();
-    style.spacing.item_spacing = egui::vec2(8.0, 8.0);
-    style.spacing.button_padding = egui::vec2(12.0, 8.0);
-    for (_text_style, font_id) in style.text_styles.iter_mut() {
-        font_id.size = (font_id.size * 1.15).max(14.0);
+    for theme in [egui::Theme::Dark, egui::Theme::Light] {
+        let mut style = (*ctx.style_of(theme)).clone();
+        style.spacing.item_spacing = egui::vec2(8.0, 8.0);
+        style.spacing.button_padding = egui::vec2(12.0, 8.0);
+        for (_text_style, font_id) in style.text_styles.iter_mut() {
+            font_id.size = (font_id.size * 1.15).max(14.0);
+        }
+        ctx.set_style_of(theme, style);
     }
-    ctx.set_style(style);
 }
 
 fn configure_android_fonts(ctx: &egui::Context) {
