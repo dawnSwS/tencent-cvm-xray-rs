@@ -61,7 +61,14 @@ jobs:
 
       - name: Build pure Rust Android APK
         run: |
+          mkdir -p signing
+          keytool -genkeypair -noprompt \
+            -keystore signing/temp-build.jks -storetype JKS \
+            -storepass tempbuildpassword -keypass tempbuildpassword \
+            -alias temp -keyalg RSA -keysize 2048 -validity 1 \
+            -dname "CN=TempBuild"
           cargo apk2 build --release --lib
+          rm -rf signing
           find target -name "*.apk" -ls
 
       - name: Sign APK with Android 17 v3.2 (Legacy + Hybrid Classical + Hybrid PQC)
