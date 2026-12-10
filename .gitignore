@@ -1,0 +1,12 @@
+/target
+/dist
+/signing
+*.apk
+*.jks
+*.p12
+*.keystore
+*.bin
+SecretKey.csv
+state.json
+config.json
+.DS_Store

@@ -1,0 +1,86 @@
+name: Build Pure Rust Android APK (v3.2 PQC Signed)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  ANDROID_BUILD_TOOLS_VERSION: "37.0.0"
+  ANDROID_PLATFORM_VERSION: "37"
+  ANDROID_NDK_VERSION: "28.2.13676358"
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 25 (ML-DSA support for Android 17 v3.2 signing)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Android SDK 37 & NDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: >-
+            platforms;android-37
+            build-tools;37.0.0
+            ndk;28.2.13676358
+
+      - name: Export Android NDK environment
+        run: |
+          echo "ANDROID_NDK_ROOT=${ANDROID_HOME}/ndk/${ANDROID_NDK_VERSION}" >> "$GITHUB_ENV"
+          echo "ANDROID_BUILD_TOOLS_DIR=${ANDROID_HOME}/build-tools/${ANDROID_BUILD_TOOLS_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Configure Rust build cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          cache-directories: |
+            ~/.cargo/bin
+
+      - name: Install cargo-apk2
+        run: |
+          if ! command -v cargo-apk2 >/dev/null 2>&1; then
+            cargo install cargo-apk2 --locked
+          fi
+          cargo apk2 --version
+
+      - name: Build pure Rust Android APK
+        run: |
+          cargo apk2 build --release --lib
+          find target -name "*.apk" -ls
+
+      - name: Sign APK with Android 17 v3.2 (Legacy + Hybrid Classical + Hybrid PQC)
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          CLASSICAL_LINEAGE_B64: ${{ secrets.CLASSICAL_LINEAGE_B64 }}
+          PQC_LINEAGE_B64: ${{ secrets.PQC_LINEAGE_B64 }}
+        run: |
+          chmod +x scripts/sign_v3_2.sh
+          RAW_APK="$(find target/release/apk -maxdepth 2 -name '*.apk' | head -n 1)"
+          if [ -z "$RAW_APK" ]; then
+            echo "ERROR: Built APK not found under target/release/apk" >&2
+            exit 1
+          fi
+          mkdir -p dist
+          ./scripts/sign_v3_2.sh "$RAW_APK" "dist/tencent-cvm-xray-v3.2-signed.apk"
+          ls -lh dist/tencent-cvm-xray-v3.2-signed.apk
+
+      - name: Upload signed APK directly (unarchived, no ZIP)
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/tencent-cvm-xray-v3.2-signed.apk
+          archive: false
+          if-no-files-found: error

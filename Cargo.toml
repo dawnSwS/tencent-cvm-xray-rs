@@ -1,0 +1,59 @@
+[package]
+name = "tencent-cvm-xray"
+version = "0.1.0"
+edition = "2024"
+description = "Pure Rust Android APK for managing Tencent Cloud CVM instances and deploying Xray Reality via TAT"
+
+[lib]
+name = "tencent_cvm_xray"
+crate-type = ["cdylib"]
+
+[dependencies]
+android_logger = "0.15.1"
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+eframe = "0.37.0"
+hex = "0.4"
+hmac = "0.12"
+log = "0.4.34"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls-webpki-roots"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+winit = { version = "0.31.0-beta.3", features = ["android-native-activity"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+
+[package.metadata.android]
+package = "com.dawnsws.tencentcvmxray"
+build_targets = ["aarch64-linux-android"]
+
+[package.metadata.android.sdk]
+min_sdk_version = 29
+target_sdk_version = 37
+
+[package.metadata.android.application]
+label = "TXY CVM Manager"
+has_code = false
+
+[[package.metadata.android.uses_permission]]
+name = "android.permission.INTERNET"
+
+[[package.metadata.android.uses_permission]]
+name = "android.permission.ACCESS_NETWORK_STATE"
+
+[[package.metadata.android.application.activity]]
+name = "android.app.NativeActivity"
+exported = true
+
+[[package.metadata.android.application.activity.meta_data]]
+name = "android.app.lib_name"
+value = "tencent_cvm_xray"
+
+[[package.metadata.android.application.activity.intent_filter]]
+actions = ["android.intent.action.MAIN"]
+categories = ["android.intent.category.LAUNCHER"]
